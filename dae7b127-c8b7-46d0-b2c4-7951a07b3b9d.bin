@@ -1,0 +1,197 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.sql.*;
+
+// Mudei de "CadastroPacientes" para "Main" para bater com seu arquivo
+public class Main extends JFrame implements ActionListener {
+
+    // Componentes da Interface
+    private JTextField txtId, txtNome, txtIdade, txtPeso, txtAltura;
+    private JButton btnIncluir, btnLimpar, btnApresentar, btnPesquisar, btnCreditos, btnSair;
+
+    // Configurações do Banco de Dados
+    private final String URL = "jdbc:mysql://localhost:3306/hospital_db";
+    private final String USER = "root";
+    private final String PASS = ""; 
+
+    public Main() { // O construtor agora também se chama Main
+        // Configuração da Janela
+        setTitle("Cadastro de Pacientes - IFSP");
+        setSize(400, 350);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new GridLayout(7, 2, 5, 5));
+
+        // 1. ID (Automático)
+        add(new JLabel("ID (Automático):"));
+        txtId = new JTextField();
+        txtId.setEditable(false);
+        add(txtId);
+
+        // 2. Nome
+        add(new JLabel("Nome:"));
+        txtNome = new JTextField();
+        add(txtNome);
+
+        // 3. Idade
+        add(new JLabel("Idade:"));
+        txtIdade = new JTextField();
+        add(txtIdade);
+
+        // 4. Peso
+        add(new JLabel("Peso (kg):"));
+        txtPeso = new JTextField();
+        add(txtPeso);
+
+        // 5. Altura
+        add(new JLabel("Altura (m):"));
+        txtAltura = new JTextField();
+        add(txtAltura);
+
+        // Inicializando Botões
+        btnIncluir = new JButton("Incluir");
+        btnLimpar = new JButton("Limpar");
+        btnApresentar = new JButton("Apresenta Dados");
+        btnPesquisar = new JButton("Pesquisar");
+        btnCreditos = new JButton("Créditos");
+        btnSair = new JButton("Sair");
+
+        // Listeners
+        btnIncluir.addActionListener(this);
+        btnLimpar.addActionListener(this);
+        btnApresentar.addActionListener(this);
+        btnPesquisar.addActionListener(this);
+        btnCreditos.addActionListener(this);
+        btnSair.addActionListener(this);
+
+        // Painéis
+        JPanel pnlBotoes1 = new JPanel(new FlowLayout());
+        pnlBotoes1.add(btnIncluir);
+        pnlBotoes1.add(btnLimpar);
+        
+        JPanel pnlBotoes2 = new JPanel(new FlowLayout());
+        pnlBotoes2.add(btnApresentar);
+        pnlBotoes2.add(btnPesquisar);
+
+        JPanel pnlBotoes3 = new JPanel(new FlowLayout());
+        pnlBotoes3.add(btnCreditos);
+        pnlBotoes3.add(btnSair);
+
+        add(pnlBotoes1);
+        add(pnlBotoes2); 
+        add(pnlBotoes3);
+        
+        setVisible(true);
+    }
+
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        if (e.getSource() == btnIncluir) {
+            try {
+                String nome = txtNome.getText();
+                int idade = Integer.parseInt(txtIdade.getText());
+                float peso = Float.parseFloat(txtPeso.getText().replace(",", "."));
+                float altura = Float.parseFloat(txtAltura.getText().replace(",", "."));
+
+                if (inserirBanco(nome, idade, peso, altura)) {
+                    JOptionPane.showMessageDialog(this, "Paciente cadastrado com sucesso!");
+                    limparCampos();
+                } else {
+                    JOptionPane.showMessageDialog(this, "Erro ao cadastrar no banco. Verifique a conexão.");
+                }
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "Erro de formato! Verifique se Idade, Peso e Altura são números.");
+            }
+        }
+        else if (e.getSource() == btnLimpar) {
+            limparCampos();
+        }
+        else if (e.getSource() == btnApresentar) {
+            String msg = "Dados Atuais na Tela:\n" +
+                    "Nome: " + txtNome.getText() + "\n" +
+                    "Idade: " + txtIdade.getText() + "\n" +
+                    "Peso: " + txtPeso.getText() + "\n" +
+                    "Altura: " + txtAltura.getText();
+            JOptionPane.showMessageDialog(this, msg);
+        }
+        else if (e.getSource() == btnPesquisar) {
+            String termo = JOptionPane.showInputDialog(this, "Digite o nome para pesquisar:");
+            if (termo != null && !termo.isEmpty()) {
+                pesquisarBanco(termo);
+            }
+        }
+        else if (e.getSource() == btnCreditos) {
+            JOptionPane.showMessageDialog(this, "Trabalho realizado por:\nAlex ADS (Gêmeo Digital)\nIFSP - Campus Cubatão");
+        }
+        else if (e.getSource() == btnSair) {
+            System.exit(0);
+        }
+    }
+
+    private void limparCampos() {
+        txtId.setText("");
+        txtNome.setText("");
+        txtIdade.setText("");
+        txtPeso.setText("");
+        txtAltura.setText("");
+    }
+
+    private Connection getConnection() throws SQLException {
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver"); 
+            return DriverManager.getConnection(URL, USER, PASS);
+        } catch (ClassNotFoundException ex) {
+            // Fallback para drivers antigos caso o cj não exista
+            try {
+                 Class.forName("com.mysql.jdbc.Driver");
+                 return DriverManager.getConnection(URL, USER, PASS);
+            } catch (ClassNotFoundException ex2) {
+                 throw new SQLException("Driver JDBC não encontrado.");
+            }
+        }
+    }
+
+    private boolean inserirBanco(String nome, int idade, float peso, float altura) {
+        String sql = "INSERT INTO pacientes (nome, idade, peso, altura) VALUES (?, ?, ?, ?)";
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, nome);
+            stmt.setInt(2, idade);
+            stmt.setFloat(3, peso);
+            stmt.setFloat(4, altura);
+            stmt.execute();
+            return true;
+        } catch (SQLException ex) {
+            ex.printStackTrace();
+            return false;
+        }
+    }
+
+    private void pesquisarBanco(String nomePesquisa) {
+        String sql = "SELECT * FROM pacientes WHERE nome LIKE ?";
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, "%" + nomePesquisa + "%");
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                txtId.setText(String.valueOf(rs.getInt("id")));
+                txtNome.setText(rs.getString("nome"));
+                txtIdade.setText(String.valueOf(rs.getInt("idade")));
+                txtPeso.setText(String.valueOf(rs.getFloat("peso")));
+                txtAltura.setText(String.valueOf(rs.getFloat("altura")));
+            } else {
+                JOptionPane.showMessageDialog(this, "Nenhum paciente encontrado.");
+            }
+        } catch (SQLException ex) {
+            ex.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Erro ao pesquisar no banco.");
+        }
+    }
+
+    public static void main(String[] args) {
+        new Main();
+    }
+}
